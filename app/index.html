@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- The browser enforces this rule: the page cannot send anything to another address.
+       The local server sends the same rule with every file (see server.mjs). This copy is
+       for hosts that send none, such as GitHub Pages. Keep the two the same, here and in
+       the other page: the self-test compares them. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Echo frame labeller</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1 class="brand">Echo frame labeller</h1>
+      <dl class="facts" id="facts" hidden>
+        <div><dt>Picture</dt><dd id="fact-size"></dd></div>
+        <div><dt>Speed</dt><dd id="fact-fps"></dd></div>
+        <div><dt>Length</dt><dd id="fact-length"></dd></div>
+        <div><dt>Read as</dt><dd id="fact-kind"></dd></div>
+      </dl>
+      <p class="local-note">Clips stay on this computer</p>
+      <button class="btn btn-accent" id="open-btn" type="button">Open clips or pictures</button>
+      <input type="file" id="file-input" multiple hidden
+             accept="video/*,image/*,.avi,.mp4,.m4v,.mov,.webm,.wmv,.mpg,.mpeg,.mkv,.flv,.3gp,.png,.jpg,.jpeg,.webp,.gif,.bmp">
+    </header>
+
+    <main class="workspace">
+      <section class="center">
+        <div class="tools-area">
+        <div class="toolbar" role="toolbar" aria-label="Labelling tools">
+          <div class="seg" id="tools">
+            <button type="button" class="seg-btn" data-tool="select" aria-pressed="false" title="Select and move labels, and the videos and pictures on a canvas (V)">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 1.8l9.6 5.3-4.2 1.2-1.4 4.2z" fill="currentColor"/></svg>
+              Select
+            </button>
+            <button type="button" class="seg-btn" data-tool="arrow" aria-pressed="true" title="Draw an arrow (A)">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l9-9M12.2 3.8H6.6M12.2 3.8v5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Arrow
+            </button>
+            <button type="button" class="seg-btn" data-tool="text" aria-pressed="false" title="Add a text label (T)">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 3.4h9.6M8 3.4v9.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Text
+            </button>
+          </div>
+
+          <div class="swatches" id="swatches" role="radiogroup" aria-label="Label colour"></div>
+
+          <div class="seg seg-tight" id="sizes" role="radiogroup" aria-label="Label size">
+            <button type="button" class="seg-btn" data-size="s" role="radio" aria-checked="false" title="Small labels">S</button>
+            <button type="button" class="seg-btn" data-size="m" role="radio" aria-checked="true" title="Medium labels">M</button>
+            <button type="button" class="seg-btn" data-size="l" role="radio" aria-checked="false" title="Large labels">L</button>
+          </div>
+
+          <span class="row-break" aria-hidden="true"></span>
+          <div class="fill-group" role="group" aria-label="Background of text labels">
+            <label class="check" title="Fill the area behind a text label. Untick to remove the fill.">
+              <input type="checkbox" id="box-toggle" checked>
+              <span>Background fill</span>
+            </label>
+            <input type="color" class="color-chip" id="fill-color" value="#000000" list="fill-presets"
+                   title="Colour of the background fill" aria-label="Colour of the background fill">
+            <datalist id="fill-presets">
+              <option value="#000000"></option>
+              <option value="#ffffff"></option>
+              <option value="#3a3f45"></option>
+              <option value="#0b2a4a"></option>
+              <option value="#5a1010"></option>
+              <option value="#ffd84a"></option>
+            </datalist>
+            <label class="slider" title="How see-through the background fill is: 0% is solid">
+              <span>Transparency</span>
+              <input type="range" id="fill-clear" min="0" max="100" step="5" value="40">
+              <output id="fill-clear-value" for="fill-clear">40%</output>
+            </label>
+          </div>
+
+          <span class="flex"></span>
+
+          <div class="tool-actions">
+            <button type="button" class="icon-btn" id="undo-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 3L3.4 6l3 3M3.6 6h5.6a3.4 3.4 0 010 6.8H6.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="redo-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 3l3 3-3 3M12.4 6H6.8a3.4 3.4 0 000 6.8h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="delete-btn" title="Delete the selected label, or take the selected video or picture off the canvas (Delete)" aria-label="Delete what is selected" disabled>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.4h10M6.4 4.2V2.8h3.2v1.4M4.4 4.6l.6 8.6h6l.6-8.6M6.8 7v3.8M9.2 7v3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-bar" id="canvas-bar" role="toolbar" aria-label="Canvas" hidden>
+          <label class="field">
+            <span>Canvas</span>
+            <select id="canvas-size" title="The shape and size of the canvas, which is also the size of the pictures and videos you save from it"></select>
+          </label>
+          <button type="button" class="btn btn-small" id="canvas-fit" title="Cut the canvas down to the videos, pictures and labels on it, so no empty space is left around them">Fit canvas to contents</button>
+          <button type="button" class="btn btn-small" id="canvas-tidy" title="Put the videos and pictures side by side in neat rows, in the middle of the canvas">Arrange in a grid</button>
+          <span class="flex"></span>
+          <div class="tile-tools" id="tile-tools">
+            <span class="tile-name" id="tile-name"></span>
+            <button type="button" class="btn btn-small" id="tile-front" title="Show it on top of the ones it overlaps">Bring to front</button>
+            <button type="button" class="btn btn-small" id="tile-remove" title="Take it off the canvas (Delete). It stays in the list.">Remove from canvas</button>
+          </div>
+        </div>
+        </div>
+
+        <div class="stage" id="stage">
+          <canvas id="view"></canvas>
+          <input id="text-editor" class="text-editor" type="text" maxlength="80" spellcheck="false"
+                 autocomplete="off" aria-label="Label text" hidden>
+
+          <div class="empty" id="empty">
+            <svg class="sector" viewBox="0 0 240 150" aria-hidden="true">
+              <path d="M120 8 L18 118 A150 150 0 0 0 222 118 Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M120 8 L52 82 A100 100 0 0 0 188 82" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/>
+              <path d="M120 8 L86 45 A50 50 0 0 0 154 45" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/>
+            </svg>
+            <h2>Open an echo clip to begin</h2>
+            <p>Play it, stop on the frame you want, then add arrows and text and download the picture.</p>
+            <div class="empty-actions">
+              <button class="btn btn-accent btn-lg" id="open-btn-2" type="button">Open clips or pictures</button>
+              <button class="btn btn-lg" id="sample-btn" type="button">Try the sample clip</button>
+            </div>
+            <p class="fine">MP4, MOV and AVI open directly. Other video files are converted here first. Pictures (PNG, JPEG and the like) open too. You can also drop files anywhere on this window. To see several clips and pictures side by side, drag one from the list onto the big picture area.</p>
+            <p class="fine fine-links"><a href="selftest.html">Self-test</a> <a href="vendor/licences.txt">Licences of the built-in libraries</a></p>
+          </div>
+
+          <div class="veil" id="veil" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="veil-text" role="status">Reading the clip…</p>
+          </div>
+
+          <div class="problem" id="problem" hidden>
+            <h2 id="problem-title">This clip could not be opened</h2>
+            <p id="problem-text"></p>
+            <p class="fine" id="problem-advice">Try exporting it again from the echo machine as MP4 or AVI. If other clips open and this one does not, the file itself may be damaged.</p>
+            <details class="problem-details" id="problem-details" hidden>
+              <summary>Details</summary>
+              <pre id="problem-detail"></pre>
+            </details>
+            <button class="btn" id="retry-btn" type="button">Try again</button>
+          </div>
+
+          <p class="hint" id="hint" role="status" hidden></p>
+        </div>
+
+        <div class="transport" id="transport">
+          <canvas class="ruler" id="ruler" role="slider" tabindex="0" aria-label="Frame"
+                  aria-valuemin="1" aria-valuemax="1" aria-valuenow="1"></canvas>
+          <div class="video-sliders" id="video-sliders" role="group" aria-label="Frame of each video on the canvas" hidden></div>
+          <div class="controls">
+            <div class="playset">
+              <button type="button" class="icon-btn" id="prev-btn" title="Back one frame (Left arrow)" aria-label="Back one frame" disabled>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.4 3v10L5.6 8z" fill="currentColor"/><rect x="3.4" y="3" width="1.8" height="10" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="icon-btn play" id="play-btn" title="Play or pause (Space)" aria-label="Play" disabled>
+                <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 2.4v11.2L13.4 8z" fill="currentColor"/></svg>
+                <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.6" y="2.8" width="3" height="10.4" fill="currentColor"/><rect x="9.4" y="2.8" width="3" height="10.4" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="icon-btn" id="next-btn" title="Forward one frame (Right arrow)" aria-label="Forward one frame" disabled>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 3v10l6.8-5z" fill="currentColor"/><rect x="10.8" y="3" width="1.8" height="10" fill="currentColor"/></svg>
+              </button>
+            </div>
+
+            <p class="counter" id="counter" aria-live="off">
+              <span class="counter-label">Frame</span>
+              <span class="counter-now" id="counter-now">–</span>
+              <span class="counter-of" id="counter-of"></span>
+            </p>
+
+            <label class="field">
+              <span>Speed</span>
+              <select id="speed">
+                <option value="1">Normal</option>
+                <option value="0.5">Half</option>
+                <option value="0.25">Quarter</option>
+              </select>
+            </label>
+
+            <label class="check">
+              <input type="checkbox" id="loop-toggle" checked>
+              <span>Loop</span>
+            </label>
+
+            <div class="trim" role="group" aria-label="Trim: the part of the clip to keep">
+              <span class="trim-label">Trim</span>
+              <button type="button" class="btn btn-small" id="trim-start" title="Start the part to keep at the frame on screen (I). Or drag the left handle of the bar above the ruler." disabled>Start here</button>
+              <button type="button" class="btn btn-small" id="trim-end" title="End the part to keep at the frame on screen (O). Or drag the right handle of the bar above the ruler." disabled>End here</button>
+              <output class="trim-now" id="trim-now"></output>
+              <button type="button" class="icon-btn" id="trim-clear" title="Keep the whole clip again" aria-label="Keep the whole clip again" disabled>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+
+            <button type="button" class="btn" id="mp4-btn" title="Save the whole clip as an MP4 video" disabled>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.9" y="3.2" width="12.2" height="9.6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.7 6v4l3.5-2z" fill="currentColor"/></svg>
+              Save as MP4
+            </button>
+            <button type="button" class="btn btn-accent" id="download-btn" title="Download this frame with its labels (Ctrl+S)" disabled>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4v7.8M4.6 7.2L8 10.6l3.4-3.4M3 13.4h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Download this frame
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Clips and labelled frames">
+        <section class="panel">
+          <h2>Clips and pictures</h2>
+          <ul class="clip-list" id="clip-list"></ul>
+          <p class="panel-empty" id="clips-empty">Nothing open yet.</p>
+        </section>
+        <section class="panel panel-grow">
+          <h2>Labelled frames</h2>
+          <ul class="frame-list" id="frame-list"></ul>
+          <p class="panel-empty" id="frames-empty">Frames you label are listed here, ready to download.</p>
+          <button type="button" class="btn btn-block" id="zip-btn" hidden>Download all as a zip</button>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="drop-veil" id="drop-veil" hidden><p id="drop-veil-text">Drop clips or pictures to open them</p></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <dialog class="dialog" id="mp4-dialog" aria-labelledby="mp4-title">
+    <div class="dialog-body">
+      <h2 id="mp4-title">Save clip as MP4</h2>
+      <p class="dialog-lead" id="mp4-lead">Saves the whole clip as one MP4 video, which plays in PowerPoint, on phones and in browsers.</p>
+
+      <fieldset class="options" id="mp4-options">
+        <label class="check">
+          <input type="checkbox" id="mp4-labels">
+          <span>Include the labels</span>
+        </label>
+        <p class="option-note" id="mp4-labels-note"></p>
+        <label class="option-row">
+          <span>Pause on each labelled frame</span>
+          <select id="mp4-hold">
+            <option value="0">No pause</option>
+            <option value="1">1 second</option>
+            <option value="2" selected>2 seconds</option>
+            <option value="3">3 seconds</option>
+            <option value="5">5 seconds</option>
+          </select>
+        </label>
+        <label class="option-row">
+          <span>Playing speed</span>
+          <select id="mp4-speed">
+            <option value="1" selected>Normal</option>
+            <option value="0.5">Half speed</option>
+            <option value="0.25">Quarter speed</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <p class="dialog-summary" id="mp4-summary"></p>
+      <div class="progress" id="mp4-progress" hidden>
+        <div class="progress-track"><div class="progress-fill" id="mp4-bar"></div></div>
+        <p id="mp4-progress-text" role="status"></p>
+      </div>
+      <p class="dialog-error" id="mp4-error" role="alert" hidden></p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="mp4-cancel">Cancel</button>
+        <button type="button" class="btn btn-accent" id="mp4-save">Save MP4</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="vendor/mp4box/mp4box.all.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

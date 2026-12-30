@@ -1,0 +1,53 @@
+# Publishes the app (the app/ folder) to GitHub Pages whenever the main branch changes.
+#
+# One-time set-up in the repository on github.com:
+#   Settings > Pages > Build and deployment > Source: "GitHub Actions"
+#
+# The libraries in app/vendor and the sample clip are not kept in the repository; they are
+# fetched and made here. The site is not published unless "npm run check-site" passes: every
+# file is there, and both pages carry the security rule that stops clips leaving the browser.
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Fetch the libraries into app/vendor
+        run: npm ci --no-fund --no-audit
+      - name: Make the sample clip
+        run: npm run sample
+      - name: Check the site is complete and carries the security rule
+        run: npm run check-site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,14 @@
+# fetched by "npm install" (start.bat does it on the first run)
+node_modules/
+app/vendor/
+
+# made by "npm run sample" (start.bat makes it if it is missing)
+app/samples/
+
+# built by "npm run installer"
+dist/
+
+logs/
+*.log
+Thumbs.db
+.DS_Store

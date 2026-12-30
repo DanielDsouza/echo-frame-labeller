@@ -1,0 +1,8 @@
+# Text files are kept with plain line ends, so a copy fetched on any computer matches this one.
+* text=auto eol=lf
+
+# Windows runs these itself and wants its own line ends in them.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.ico binary

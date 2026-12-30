@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- The browser enforces this rule: the page cannot send anything to another address.
+       The local server sends the same rule with every file (see server.mjs). This copy is
+       for hosts that send none, such as GitHub Pages. Keep the two the same, here and in
+       the other page: the self-test compares them. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Echo frame labeller: self-test</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { overflow: auto; }
+    main { max-width: 980px; margin: 0 auto; padding: 32px 24px 60px; }
+    h1 { font-size: 24px; font-weight: 600; }
+    main > p { max-width: 70ch; margin-top: 10px; color: var(--text-2); }
+    .actions { display: flex; align-items: center; gap: 14px; margin: 22px 0; }
+    #summary { font-weight: 500; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--slate-3); text-align: left; vertical-align: top; }
+    th { color: var(--text-3); font-weight: 500; font-size: 13px; }
+    td.pass { color: #6ee787; font-weight: 600; }
+    td.fail { color: var(--danger); font-weight: 600; }
+    td.wait { color: var(--text-3); }
+    td small { display: block; color: var(--text-2); font-weight: 400; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Self-test</h1>
+    <p>This page first checks that the browser stops the app sending anything to another address. It then builds a small test clip in each kind of video file, opens it the way the app does, and checks
+       that every frame number brings up exactly the right picture. It then saves a clip as MP4 and checks
+       the saved file the same way, and does the same for a canvas of two videos. Each test frame carries its own number as a
+       bar code, so the check is exact. It uses made-up pictures only and takes under a minute.</p>
+    <p>Use it if a kind of clip stops opening, or after moving the app to another computer or browser.</p>
+    <div class="actions">
+      <button class="btn btn-accent" id="run" type="button">Run the self-test</button>
+      <a class="btn" href="./">Back to the labeller</a>
+      <span id="summary" role="status"></span>
+    </div>
+    <table>
+      <thead><tr><th>Check</th><th>Read as</th><th>Frames</th><th>Frames/s</th><th>Result</th><th>Time</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+  <script src="vendor/mp4box/mp4box.all.min.js"></script>
+  <script type="module" src="js/dev/selftest.js"></script>
+</body>
+</html>

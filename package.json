@@ -1,0 +1,23 @@
+{
+  "name": "echo-labeller",
+  "version": "1.5.1",
+  "private": true,
+  "description": "Open cardiac echo clips, alone or several side by side on a canvas, pick an exact frame, label it with arrows and text, download the image or an MP4. Runs locally in the browser.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "postinstall": "node scripts/vendor.mjs",
+    "sample": "node scripts/make-sample.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "installer": "node scripts/build-installer.mjs",
+    "check-site": "node scripts/check-site.mjs"
+  },
+  "dependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@ffmpeg/ffmpeg": "0.12.15",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "fflate": "0.8.2",
+    "mp4box": "0.5.2"
+  }
+}

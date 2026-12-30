@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Echo frame labeller did not start</title>
+  <style>
+    @font-face {
+      font-family: "IBM Plex Sans";
+      font-weight: 400;
+      src: url("../app/vendor/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "IBM Plex Sans";
+      font-weight: 600;
+      src: url("../app/vendor/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");
+    }
+    html { background: #0f1822; color: #e9eff5; }
+    body {
+      margin: 0;
+      padding: 12vh 24px 48px;
+      font: 16px/1.55 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    }
+    main { max-width: 34rem; margin: 0 auto; }
+    h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.2; font-weight: 600; }
+    p { margin: 0 0 14px; color: #a6b7c8; }
+    ol { margin: 26px 0; padding: 0 0 0 1.3em; }
+    li { margin: 0 0 14px; padding-left: 6px; }
+    li::marker { color: #f4b942; font-weight: 600; }
+    .aside { margin-top: 30px; padding-top: 18px; border-top: 1px solid #2b3d50; font-size: 14px; color: #7388a0; }
+    code { font: inherit; color: #a6b7c8; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Echo frame labeller did not start</h1>
+    <p>The app waited 15 seconds for its own helper program on this laptop, and it did not answer. Pictures and videos you saved earlier are not affected.</p>
+    <ol>
+      <li>Open Echo frame labeller again from the Start menu. A slow start just after the laptop is switched on is the usual reason.</li>
+      <li>If it still does not open, restart the laptop and try once more.</li>
+      <li>If that does not help, run the installer again. It replaces every file of the app and changes nothing else.</li>
+    </ol>
+    <p class="aside">For whoever is helping you: the start-up log is <code>logs\server.log</code> in the app's folder, <code>%LOCALAPPDATA%\Programs\EchoFrameLabeller</code>.</p>
+  </main>
+</body>
+</html>
